@@ -38,6 +38,10 @@ h1 span{display:block;color:#ffd28b;font-size:.56em;letter-spacing:.2em;margin-t
 #startBtn:hover{transform:translateY(-2px) scale(1.03);filter:brightness(1.15)}
 #countdown{margin-top:18px;font-size:12px;letter-spacing:.25em;color:#ffe2b4;opacity:0;transition:opacity .3s}
 #countdown.show{opacity:1}
+#fanDisclaimer{max-width:640px;margin:20px auto 0;padding:0 8px;color:rgba(255,255,255,.78);font-size:clamp(9px,.85vw,11px);line-height:1.55;letter-spacing:.025em;text-shadow:0 2px 8px #000;text-wrap:balance}
+.creator-credit{margin:9px auto 0;color:#ffd28b;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 2px 8px #000}
+.download-credit{margin:11px 0 0;text-align:center;color:#ffd28b;font-size:11px;letter-spacing:.08em}
+@media(max-width:650px){#fanDisclaimer{max-width:94%;margin-top:13px;font-size:9px;line-height:1.4}.creator-credit{font-size:10px;margin-top:7px}}
 @keyframes introRise{from{opacity:0;transform:translateY(18px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
 .toolbar{position:absolute;z-index:6;left:14px;right:14px;top:14px;display:flex;justify-content:flex-end;gap:9px;align-items:center;opacity:0;visibility:hidden;transform:translateX(12px);transition:opacity .28s,transform .28s,visibility .28s;flex-wrap:wrap;pointer-events:none}
 .toolbar.controls-visible{opacity:1;visibility:visible;transform:translateX(0);pointer-events:auto}
@@ -85,6 +89,7 @@ h1 span{display:block;color:#ffd28b;font-size:.56em;letter-spacing:.2em;margin-t
         <h1>DEMON SLAYER<span>SUNRISE COUNTDOWN</span></h1>
         <button id="startBtn">▶ &nbsp; Play</button>
         <div id="countdown">THE STORY BEGINS</div>
+        <p id="fanDisclaimer">This is an unofficial, fan-made AI-generated video created by Ezjie using Kling AI. It is not an official movie and is not affiliated with, endorsed by, or supported by ufotable, Inc. This page does not endorse or promote this AI version; it is shared only for those who are interested in watching or downloading it.</p>
       </div>
     </div>
     <button id="controlsToggle" type="button" aria-label="Show player controls" aria-expanded="false" title="Show controls">‹</button>
@@ -111,7 +116,7 @@ h1 span{display:block;color:#ffd28b;font-size:.56em;letter-spacing:.2em;margin-t
         <img id="downloadThumb" alt="Video thumbnail">
         <div class="download-info">
           <p id="downloadTitle">Demon Slayer: Sunrise Countdown</p>
-          <p id="downloadSize">File size: 2GB</p>
+          <p id="downloadSize">File size: 2.4 GB<br>Dimension: 3816 × 2160<br>Format: MP4<br>Animator: Ezjie<br>Type: A.I generated</p>
           <button id="downloadFileBtn" type="button">⬇ Download video</button>
         </div>
       </div>
@@ -247,7 +252,7 @@ function formatFileSize(bytes){
 }
 function openDownloadPopup(){
   downloadTitle.textContent='Demon Slayer: Sunrise Countdown';
-  downloadSize.textContent='File size: 2GB';
+  downloadSize.innerHTML='File size: 2.4 GB<br>Dimension: 3816 × 2160<br>Format: MP4<br>Animator: Ezjie<br>Type: A.I generated';
   downloadThumb.src=INTRO_IMAGE_URL;
   if(video.readyState>=2){
     try{const c=document.createElement('canvas');c.width=640;c.height=360;c.getContext('2d').drawImage(video,0,0,640,360);downloadThumb.src=c.toDataURL('image/jpeg',.82);}catch(e){}
