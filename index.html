@@ -39,8 +39,14 @@ h1 span{display:block;color:#ffd28b;font-size:.56em;letter-spacing:.2em;margin-t
 #countdown{margin-top:18px;font-size:12px;letter-spacing:.25em;color:#ffe2b4;opacity:0;transition:opacity .3s}
 #countdown.show{opacity:1}
 @keyframes introRise{from{opacity:0;transform:translateY(18px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
-.toolbar{position:absolute;z-index:6;left:14px;right:14px;top:14px;display:flex;justify-content:flex-end;gap:9px;align-items:center;opacity:0;transition:opacity .25s;flex-wrap:wrap}
-.screen:hover .toolbar,.toolbar:focus-within{opacity:1}
+.toolbar{position:absolute;z-index:6;left:14px;right:14px;top:14px;display:flex;justify-content:flex-end;gap:9px;align-items:center;opacity:0;visibility:hidden;transform:translateX(12px);transition:opacity .28s,transform .28s,visibility .28s;flex-wrap:wrap;pointer-events:none}
+.toolbar.controls-visible{opacity:1;visibility:visible;transform:translateX(0);pointer-events:auto}
+#controlsToggle{position:absolute;z-index:8;right:12px;top:50%;transform:translateY(-50%);width:38px;height:54px;border:1px solid #ffffff35;border-right:0;border-radius:10px 0 0 10px;background:#10131bdc;color:#fff;font-size:19px;cursor:pointer;backdrop-filter:blur(12px);box-shadow:0 4px 18px #0008;display:grid;place-items:center;transition:right .28s,opacity .28s,background .2s}
+#controlsToggle:hover{background:#292e3b}
+.screen.controls-visible #controlsToggle{right:0}
+.screen.controls-visible .toolbar{right:48px}
+@media (hover:hover) and (pointer:fine){.screen.pointer-inside:not(.controls-locked) .toolbar{opacity:1;visibility:visible;transform:translateX(0);pointer-events:auto}.screen.pointer-inside:not(.controls-locked) #controlsToggle{opacity:.55}}
+
 .tool-btn,.control-select{background:#10131bd9;color:#fff;border:1px solid #ffffff30;border-radius:8px;padding:9px 12px;cursor:pointer;font-size:12px;backdrop-filter:blur(10px)}
 .tool-btn:hover{background:#292e3bdc}
 .control-group{display:flex;align-items:center;gap:7px;padding:6px 9px;background:#10131bd9;border:1px solid #ffffff30;border-radius:8px;backdrop-filter:blur(10px);font-size:11px;color:#eee}
@@ -61,7 +67,9 @@ h1 span{display:block;color:#ffd28b;font-size:.56em;letter-spacing:.2em;margin-t
 #audioToggle{padding:5px 7px}
 #status{position:absolute;z-index:5;bottom:58px;left:50%;transform:translateX(-50%);padding:7px 12px;background:#080a10b8;border:1px solid #ffffff20;border-radius:7px;font-size:11px;color:#eee;opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
 #status.show{opacity:1}
-@media(max-width:650px){.player-shell{width:100vw;height:56.25vw;max-height:90vh}.screen{border-radius:0}.toolbar{opacity:1;top:8px;left:8px;right:8px;gap:5px}.tool-btn,.control-select{padding:7px 8px}.control-group{padding:5px 6px}#audioSlider{width:65px}.player-shell::before{filter:blur(20px)}}
+@media(max-width:650px){.player-shell{width:100vw;height:56.25vw;max-height:90vh}.screen{border-radius:0}.toolbar{top:8px;left:8px;right:48px!important;gap:5px;justify-content:flex-end}.tool-btn,.control-select{padding:7px 8px}.control-group{padding:5px 6px}#audioSlider{width:65px}#controlsToggle{right:0;width:34px;height:48px}.screen.controls-visible #controlsToggle{right:0}.screen.controls-visible .toolbar{right:42px!important}.player-shell::before{filter:blur(20px)}}
+@media(max-width:420px){.toolbar{left:6px;top:6px;gap:4px}.tool-btn{font-size:11px;padding:7px 6px}.control-group{font-size:10px;gap:4px;padding:4px}.control-select{max-width:88px;font-size:10px}#audioSlider{width:48px}}
+
 </style>
 </head>
 <body>
@@ -77,7 +85,8 @@ h1 span{display:block;color:#ffd28b;font-size:.56em;letter-spacing:.2em;margin-t
         <div id="countdown">THE STORY BEGINS</div>
       </div>
     </div>
-    <div class="toolbar">
+    <button id="controlsToggle" type="button" aria-label="Show player controls" aria-expanded="false" title="Show controls">‹</button>
+    <div class="toolbar" id="toolbar">
       <div class="control-group">
         <label for="qualitySelect">Quality</label>
         <select class="control-select" id="qualitySelect" title="Available video qualities">
@@ -111,6 +120,52 @@ const intro=document.getElementById('intro');
 const startBtn=document.getElementById('startBtn');
 const countdown=document.getElementById('countdown');
 const shell=document.getElementById('playerShell');
+const screen=document.getElementById('screen');
+const toolbar=document.getElementById('toolbar');
+const controlsToggle=document.getElementById('controlsToggle');
+let controlsTimer=null, controlsLocked=false;
+function showControls(lock=false){
+  clearTimeout(controlsTimer);
+  if(lock) controlsLocked=!controlsLocked;
+  screen.classList.add('controls-visible');
+  toolbar.classList.add('controls-visible');
+  controlsToggle.textContent='›';
+  controlsToggle.setAttribute('aria-label','Hide player controls');
+  controlsToggle.setAttribute('aria-expanded','true');
+  if(!controlsLocked) controlsTimer=setTimeout(hideControls,3200);
+}
+function hideControls(){
+  clearTimeout(controlsTimer);
+  if(controlsLocked)return;
+  screen.classList.remove('controls-visible');
+  toolbar.classList.remove('controls-visible');
+  controlsToggle.textContent='‹';
+  controlsToggle.setAttribute('aria-label','Show player controls');
+  controlsToggle.setAttribute('aria-expanded','false');
+}
+controlsToggle.addEventListener('click',()=>{
+  if(screen.classList.contains('controls-visible')){
+    controlsLocked=false;hideControls();
+  }else{
+    controlsLocked=true;showControls();
+  }
+});
+screen.addEventListener('pointerenter',event=>{
+  if(event.pointerType==='mouse'){screen.classList.add('pointer-inside');showControls();}
+});
+screen.addEventListener('pointerleave',event=>{
+  if(event.pointerType==='mouse'){
+    screen.classList.remove('pointer-inside');
+    controlsLocked=false;hideControls();
+  }
+});
+screen.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='mouse' && !event.target.closest('.toolbar') && event.target!==controlsToggle){
+    if(screen.classList.contains('controls-visible')){controlsLocked=false;showControls();}
+    else showControls();
+  }
+});
+toolbar.addEventListener('pointermove',()=>{if(!controlsLocked)showControls();});
 // VIDEO SOURCE: Paste your Google Drive sharing link or direct MP4 URL between the quotes.
 const VIDEO_URL = "https://drive.google.com/file/d/1kkPZlokM2EXRPaL03O-uNEWwRHf0sbjB/view?usp=drive_link";
 
