@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demon Slayer: Sunrise Countdown — Video Player</title>
+<style>
+:root{--accent:255,177,64;--edge-strength:.48}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#08090d;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+body{display:grid;place-items:center}
+.player-shell{position:relative;width:min(96vw,1500px);height:min(90vh,844px);display:grid;place-items:center;isolation:isolate;transition:width .35s,height .35s}
+.player-shell::before{content:"";position:absolute;inset:-12%;z-index:-2;pointer-events:none;background:
+radial-gradient(ellipse at left center,rgba(var(--accent),.48),transparent 42%),
+radial-gradient(ellipse at right center,rgba(var(--accent),.24),transparent 40%),
+linear-gradient(90deg,rgba(var(--accent),.08),transparent 30%,transparent 70%,rgba(var(--accent),.08));
+filter:blur(34px);opacity:var(--edge-strength);transition:background .35s,opacity .35s}
+.player-shell::after{content:"";position:absolute;inset:-2px;z-index:-1;border-radius:13px;border:1px solid rgba(var(--accent),.28);box-shadow:0 0 28px rgba(var(--accent),.18),inset 0 0 24px rgba(var(--accent),.08);pointer-events:none}
+.player-shell:fullscreen{width:100vw;height:100vh;background:#000}
+.player-shell:fullscreen::after{display:none}
+.player-shell:fullscreen::before{opacity:.2}
+.screen{position:relative;width:100%;height:100%;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 20px 80px #000b}
+.player-shell:fullscreen .screen{border-radius:0}
+video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+#intro{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;background:#08090d;transition:opacity .8s ease,visibility .8s ease}
+#intro::before{content:"";position:absolute;inset:-5%;z-index:0;background-image:linear-gradient(90deg,rgba(5,7,13,.60),rgba(5,7,13,.18),rgba(5,7,13,.60)),var(--intro-image);background-position:center;background-size:cover;background-repeat:no-repeat;transform:scale(1);animation:slowZoom 10s ease-in-out infinite;will-change:transform}
+#intro::after{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.38) 100%);pointer-events:none}
+#particleCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+#intro.video-playing::before{animation-play-state:paused}
+#intro.video-playing #particleCanvas{opacity:0}
+@keyframes slowZoom{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
+#intro.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.intro-content{position:relative;z-index:3;padding:24px;animation:introRise 1s cubic-bezier(.2,.75,.2,1) both}
+.kicker{font-size:clamp(10px,1.1vw,14px);letter-spacing:.48em;text-transform:uppercase;color:#ffd28b;margin-bottom:15px;text-shadow:0 2px 10px #000}
+h1{margin:0 auto 26px;max-width:900px;font-family:Georgia,serif;font-weight:500;line-height:1.04;font-size:clamp(34px,6vw,78px);letter-spacing:.025em;text-shadow:0 4px 22px #000}
+h1 span{display:block;color:#ffd28b;font-size:.56em;letter-spacing:.2em;margin-top:13px}
+#startBtn{border:1px solid rgba(255,224,174,.8);background:linear-gradient(135deg,#f3a83c,#a84a1d);color:white;padding:14px 34px;border-radius:999px;font-size:14px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 35px #0008;transition:transform .2s,filter .2s}
+#startBtn:hover{transform:translateY(-2px) scale(1.03);filter:brightness(1.15)}
+#countdown{margin-top:18px;font-size:12px;letter-spacing:.25em;color:#ffe2b4;opacity:0;transition:opacity .3s}
+#countdown.show{opacity:1}
+@keyframes introRise{from{opacity:0;transform:translateY(18px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+.toolbar{position:absolute;z-index:6;left:14px;right:14px;top:14px;display:flex;justify-content:flex-end;gap:9px;align-items:center;opacity:0;transition:opacity .25s;flex-wrap:wrap}
+.screen:hover .toolbar,.toolbar:focus-within{opacity:1}
+.tool-btn,.control-select{background:#10131bd9;color:#fff;border:1px solid #ffffff30;border-radius:8px;padding:9px 12px;cursor:pointer;font-size:12px;backdrop-filter:blur(10px)}
+.tool-btn:hover{background:#292e3bdc}
+.control-group{display:flex;align-items:center;gap:7px;padding:6px 9px;background:#10131bd9;border:1px solid #ffffff30;border-radius:8px;backdrop-filter:blur(10px);font-size:11px;color:#eee}
+.control-select{padding:5px 8px;max-width:120px}
+#downloadModal{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(9px)}
+#downloadModal.open{display:flex}
+.download-card{width:min(390px,94%);overflow:hidden;border:1px solid #ffffff28;border-radius:15px;background:linear-gradient(145deg,#1b1d25,#0c0e14);box-shadow:0 22px 70px #000b;animation:modalIn .22s ease-out}
+.download-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #ffffff18;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#ffe0ae}
+#closeDownload{border:0;background:transparent;color:#fff;font-size:23px;cursor:pointer;line-height:1}
+#downloadThumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#08090d}
+.download-info{padding:16px 18px}
+#downloadTitle{font-size:17px;font-weight:700;margin:0 0 9px}
+#downloadSize{font-size:12px;color:#b9bbc4;margin:0 0 17px}
+#downloadFileBtn{display:block;width:100%;padding:12px 15px;border:0;border-radius:8px;background:linear-gradient(135deg,#f3a83c,#a84a1d);color:white;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+#downloadFileBtn:hover{filter:brightness(1.12)}
+@keyframes modalIn{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+#audioSlider{width:92px;accent-color:#ffc36b;cursor:pointer}
+#audioToggle{padding:5px 7px}
+#status{position:absolute;z-index:5;bottom:58px;left:50%;transform:translateX(-50%);padding:7px 12px;background:#080a10b8;border:1px solid #ffffff20;border-radius:7px;font-size:11px;color:#eee;opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
+#status.show{opacity:1}
+@media(max-width:650px){.player-shell{width:100vw;height:56.25vw;max-height:90vh}.screen{border-radius:0}.toolbar{opacity:1;top:8px;left:8px;right:8px;gap:5px}.tool-btn,.control-select{padding:7px 8px}.control-group{padding:5px 6px}#audioSlider{width:65px}.player-shell::before{filter:blur(20px)}}
+</style>
+</head>
+<body>
+<main class="player-shell" id="playerShell">
+  <section class="screen" id="screen">
+    <video id="video" controls playsinline preload="metadata" crossorigin="anonymous"></video>
+    <div id="intro">
+      <canvas id="particleCanvas"></canvas>
+      <div class="intro-content">
+        <div class="kicker">A new dawn begins</div>
+        <h1>DEMON SLAYER<span>SUNRISE COUNTDOWN</span></h1>
+        <button id="startBtn">▶ &nbsp; Play</button>
+        <div id="countdown">THE STORY BEGINS</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="control-group">
+        <label for="qualitySelect">Quality</label>
+        <select class="control-select" id="qualitySelect" title="Available video qualities">
+          <option value="auto">Auto / source</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <button class="tool-btn" id="audioToggle" type="button" aria-label="Mute audio">🔊</button>
+        <input id="audioSlider" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+      </div>
+      <button class="tool-btn" id="downloadOpen" type="button">⬇ Download</button>
+      <button class="tool-btn" id="fullscreen">⛶ Full screen</button>
+    </div>
+<div id="status" role="status"></div>
+    <div id="downloadModal" aria-hidden="true">
+      <div class="download-card" role="dialog" aria-modal="true" aria-labelledby="downloadTitle">
+        <div class="download-head"><span>Video download</span><button id="closeDownload" type="button" aria-label="Close">×</button></div>
+        <img id="downloadThumb" alt="Video thumbnail">
+        <div class="download-info">
+          <p id="downloadTitle">Demon Slayer: Sunrise Countdown</p>
+          <p id="downloadSize">File size: 2GB</p>
+          <button id="downloadFileBtn" type="button">⬇ Download video</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const video=document.getElementById('video');
+const intro=document.getElementById('intro');
+const startBtn=document.getElementById('startBtn');
+const countdown=document.getElementById('countdown');
+const shell=document.getElementById('playerShell');
+// VIDEO SOURCE: Paste your Google Drive sharing link or direct MP4 URL between the quotes.
+const VIDEO_URL = "https://drive.google.com/file/d/1kkPZlokM2EXRPaL03O-uNEWwRHf0sbjB/view?usp=drive_link";
+
+// INTRO BACKGROUND: Paste your Pinterest image URL between the quotes.
+const INTRO_IMAGE_URL = "https://i.pinimg.com/736x/8d/68/20/8d6820226d09c39b7963c9b32b94eddc.jpg";
+// OPTIONAL QUALITY SOURCES: Add alternate direct video URLs here.
+// Example: "1080p": "https://.../video-1080.mp4", "720p": "https://.../video-720.mp4"
+const VIDEO_QUALITIES = {};
+
+const statusBox=document.getElementById('status');
+const qualitySelect=document.getElementById('qualitySelect');
+const audioSlider=document.getElementById('audioSlider');
+const audioToggle=document.getElementById('audioToggle');
+const particleCanvas=document.getElementById('particleCanvas');
+const downloadModal=document.getElementById('downloadModal');
+const downloadThumb=document.getElementById('downloadThumb');
+const downloadSize=document.getElementById('downloadSize');
+const downloadTitle=document.getElementById('downloadTitle');
+const downloadFileBtn=document.getElementById('downloadFileBtn');
+let statusTimer, sampleTimer, introBusy=false, particleFrame=0, particles=[], particleRunning=false;
+intro.style.setProperty('--intro-image', 'url("' + INTRO_IMAGE_URL.replace(/["\\\\]/g, '') + '")');
+
+function say(message){
+  statusBox.textContent=message;statusBox.classList.add('show');
+  clearTimeout(statusTimer);statusTimer=setTimeout(()=>statusBox.classList.remove('show'),3000);
+}
+function normalizeDriveUrl(raw){
+  const url=raw.trim();
+  const match=url.match(/drive\.google\.com\/file\/d\/([^/]+)/) || url.match(/[?&]id=([^&]+)/);
+  if(match) return 'https://drive.google.com/uc?export=download&id='+match[1];
+  return url;
+}
+function setVideoSource(src,label){
+  video.pause();
+  video.src=normalizeDriveUrl(src);
+  video.load();
+  say('Loading '+label+'…');
+}
+function loadVideo(){
+  const raw=VIDEO_URL.trim();
+  if(!raw || raw==="PASTE_GOOGLE_DRIVE_VIDEO_LINK_HERE"){
+    say('Add your video link in the VIDEO_URL setting inside this HTML file.');
+    return;
+  }
+  setVideoSource(raw,'video');
+  intro.classList.remove('hidden','video-playing');
+  startBtn.disabled=false;startBtn.textContent='▶  Play';
+  countdown.classList.remove('show');
+}
+Object.entries(VIDEO_QUALITIES).forEach(([label,src])=>{
+  const option=document.createElement('option');
+  option.value=label;option.textContent=label;
+  qualitySelect.appendChild(option);
+});
+qualitySelect.addEventListener('change',()=>{
+  const selected=qualitySelect.value;
+  const source=selected==='auto'?VIDEO_URL:VIDEO_QUALITIES[selected];
+  if(source && source!=="PASTE_GOOGLE_DRIVE_VIDEO_LINK_HERE"){
+    const wasPlaying=!video.paused;
+    const oldTime=video.currentTime||0;
+    setVideoSource(source,selected==='auto'?'source quality':selected);
+    video.addEventListener('loadedmetadata',()=>{
+      try{video.currentTime=Math.min(oldTime,video.duration||oldTime);}catch(e){}
+      if(wasPlaying)video.play().catch(()=>{});
+    },{once:true});
+  }
+});
+loadVideo();
+
+
+// Download details popup.
+function formatFileSize(bytes){
+  if(!Number.isFinite(bytes)||bytes<=0)return 'Unavailable from this video host';
+  const units=['B','KB','MB','GB','TB'];let size=bytes,i=0;
+  while(size>=1024&&i<units.length-1){size/=1024;i++;}
+  return size.toFixed(i===0?0:2)+' '+units[i];
+}
+function openDownloadPopup(){
+  downloadTitle.textContent='Demon Slayer: Sunrise Countdown';
+  downloadSize.textContent='File size: 2GB';
+  downloadThumb.src=INTRO_IMAGE_URL;
+  if(video.readyState>=2){
+    try{const c=document.createElement('canvas');c.width=640;c.height=360;c.getContext('2d').drawImage(video,0,0,640,360);downloadThumb.src=c.toDataURL('image/jpeg',.82);}catch(e){}
+  }
+  downloadModal.classList.add('open');downloadModal.setAttribute('aria-hidden','false');
+}
+function closeDownloadPopup(){downloadModal.classList.remove('open');downloadModal.setAttribute('aria-hidden','true');}
+document.getElementById('downloadOpen').addEventListener('click',openDownloadPopup);
+document.getElementById('closeDownload').addEventListener('click',closeDownloadPopup);
+downloadModal.addEventListener('click',event=>{if(event.target===downloadModal)closeDownloadPopup();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeDownloadPopup();});
+downloadFileBtn.addEventListener('click',()=>{
+  const source=normalizeDriveUrl(VIDEO_URL);
+  if(!source){say('Video download link is missing.');return;}
+  window.open(source,'_blank','noopener');
+  say('Opened the video host download page. Follow its download prompt if shown.');
+});
+
+// Volume slider and mute toggle.
+video.volume=1;
+audioSlider.addEventListener('input',()=>{
+  video.volume=Number(audioSlider.value);
+  video.muted=video.volume===0;
+  audioToggle.textContent=video.muted?'🔇':'🔊';
+});
+audioToggle.addEventListener('click',()=>{
+  video.muted=!video.muted;
+  audioToggle.textContent=video.muted?'🔇':'🔊';
+  if(!video.muted && video.volume===0){video.volume=.6;audioSlider.value=.6;}
+});
+
+// Visible, slow-floating ember sparks. Spawn within the frame so they are visible immediately.
+const pctx=particleCanvas.getContext('2d');
+function resizeParticles(){
+  const rect=intro.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  particleCanvas.width=Math.max(1,Math.floor(rect.width*dpr));
+  particleCanvas.height=Math.max(1,Math.floor(rect.height*dpr));
+  pctx.setTransform(dpr,0,0,dpr,0,0);
+}
+function makeParticle(burst=false){
+  const w=intro.clientWidth,h=intro.clientHeight;
+  const angle=(-Math.PI/2)+(Math.random()-.5)*.9;
+  const speed=burst?(0.18+Math.random()*.28):(0.045+Math.random()*.12);
+  return {
+    x:Math.random()*w,
+    y:burst?h*(.28+Math.random()*.48):Math.random()*h,
+    vx:Math.cos(angle)*speed*.42+(Math.random()-.5)*.035,
+    vy:burst?Math.sin(angle)*speed:-(.035+Math.random()*.095),
+    size:burst?1+Math.random()*1.5:.75+Math.random()*1.35,
+    life:0,max:600+Math.random()*900,
+    alpha:.38+Math.random()*.42,
+    twinkle:Math.random()*Math.PI*2,
+    phase:.025+Math.random()*.045,
+    warmth:Math.random()
+  };
+}
+function burstParticles(){
+  const cx=intro.clientWidth*(.18+Math.random()*.64),cy=intro.clientHeight*(.25+Math.random()*.5);
+  for(let i=0;i<7+Math.floor(Math.random()*7);i++){
+    const p=makeParticle(true);p.x=cx;p.y=cy;particles.push(p);
+  }
+}
+function animateParticles(){
+  if(!particleRunning)return;
+  const w=intro.clientWidth,h=intro.clientHeight;
+  pctx.clearRect(0,0,w,h);
+  // Maintain a clearly visible but still delicate field of drifting sparks.
+  while(particles.length<72)particles.push(makeParticle());
+  if(Math.random()<.0018)burstParticles();
+  particles=particles.filter(p=>p.life++<p.max && p.y>-18 && p.x>-18 && p.x<w+18);
+  for(const p of particles){
+    p.x+=p.vx;p.y+=p.vy;p.twinkle+=p.phase;
+    const flicker=.62+.38*Math.sin(p.twinkle);
+    const alpha=p.alpha*flicker;
+    const ember=p.warmth>.55?'255,105,35':'255,185,82';
+    const radius=p.size*5.2;
+    const glow=pctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius);
+    glow.addColorStop(0,`rgba(${ember},${alpha*.9})`);
+    glow.addColorStop(.22,`rgba(255,130,45,${alpha*.48})`);
+    glow.addColorStop(1,'rgba(255,80,20,0)');
+    pctx.fillStyle=glow;pctx.beginPath();pctx.arc(p.x,p.y,radius,0,Math.PI*2);pctx.fill();
+    // Bright pinpoint core makes each ember readable against the artwork.
+    pctx.fillStyle=`rgba(255,232,190,${Math.min(1,alpha*1.15)})`;
+    pctx.beginPath();pctx.arc(p.x,p.y,Math.max(.8,p.size*.62),0,Math.PI*2);pctx.fill();
+  }
+  particleFrame=requestAnimationFrame(animateParticles);
+}
+function startIntroEffects(){
+  resizeParticles();particleRunning=true;
+  cancelAnimationFrame(particleFrame);animateParticles();
+}
+function stopIntroEffects(){
+  particleRunning=false;cancelAnimationFrame(particleFrame);
+  pctx.clearRect(0,0,particleCanvas.width,particleCanvas.height);
+}
+window.addEventListener('resize',resizeParticles);
+startIntroEffects();
+
+startBtn.addEventListener('click',async()=>{
+  if(introBusy)return;
+  if(!video.src){say('Video link is missing. Check VIDEO_URL in the HTML code.');return;}
+
+  introBusy=true;
+  startBtn.disabled=true;
+  startBtn.textContent='GET READY';
+  countdown.classList.add('show');
+
+  // Wait until the browser has enough video data before starting the countdown.
+  if(video.readyState<2){
+    countdown.textContent='LOADING VIDEO…';
+    try{
+      await new Promise((resolve,reject)=>{
+        let settled=false;
+        const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timeout);video.removeEventListener('canplay',ready);video.removeEventListener('error',failed);fn(value);};
+        const ready=()=>finish(resolve);
+        const failed=()=>finish(reject,new Error('Video could not be loaded'));
+        const timeout=setTimeout(()=>finish(reject,new Error('Video loading timed out')),20000);
+        video.addEventListener('canplay',ready);
+        video.addEventListener('error',failed);
+        if(video.error)failed();else video.load();
+      });
+    }catch(error){
+      say('Video did not load. Check Drive sharing: Anyone with the link – Viewer, or use a direct MP4 URL.');
+      countdown.classList.remove('show');
+      startBtn.disabled=false;
+      startBtn.textContent='▶  Play';
+      introBusy=false;
+      return;
+    }
+  }
+
+  let remaining=3;
+  countdown.textContent='STARTING IN 3';
+  const countdownTimer=setInterval(()=>{
+    remaining--;
+    if(remaining>0){
+      countdown.textContent='STARTING IN '+remaining;
+    }else{
+      clearInterval(countdownTimer);
+      countdown.textContent='LET THE SUNRISE BEGIN';
+    }
+  },1000);
+
+  // Start playback automatically as soon as the 3-second countdown finishes.
+  setTimeout(async()=>{
+    intro.classList.add('hidden','video-playing');
+    stopIntroEffects();
+    try{
+      await video.play();
+    }catch(error){
+      say('Autoplay was blocked or the Drive link is not a playable video stream. Press Play in the video controls.');
+      introBusy=false;
+      startBtn.disabled=false;
+      startBtn.textContent='▶  Play';
+      return;
+    }
+    setTimeout(()=>{introBusy=false;},900);
+  },3000);
+});
+
+document.getElementById('fullscreen').addEventListener('click',async()=>{
+  try{
+    if(!document.fullscreenElement) await shell.requestFullscreen();
+    else await document.exitFullscreen();
+  }catch(e){say('Full screen is not available in this browser.');}
+});
+document.addEventListener('fullscreenchange',()=>{
+  document.getElementById('fullscreen').textContent=document.fullscreenElement?'⛶ Exit full screen':'⛶ Full screen';
+});
+
+// Sample the video's frame edges and tint the surrounding glow to match its dominant edge color.
+// This works when the video host permits canvas sampling; cross-origin restrictions are handled safely.
+function rgbToCss(r,g,b){return `${Math.round(r)},${Math.round(g)},${Math.round(b)}`;}
+function updateEdgeColor(){
+  if(video.paused||video.ended||video.readyState<2)return;
+  try{
+    const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});
+    c.width=64;c.height=36;ctx.drawImage(video,0,0,64,36);
+    const data=ctx.getImageData(0,0,64,36).data;
+    let r=0,g=0,b=0,n=0;
+    // Average pixels along the outer 3-pixel border.
+    for(let y=0;y<36;y++)for(let x=0;x<64;x++){
+      if(x<3||x>60||y<3||y>32){const i=(y*64+x)*4;r+=data[i];g+=data[i+1];b+=data[i+2];n++;}
+    }
+    r/=n;g/=n;b/=n;
+    const max=Math.max(r,g,b),min=Math.min(r,g,b);
+    if(max-min<15){r=255;g=177;b=64;}
+    shell.style.setProperty('--accent',rgbToCss(r,g,b));
+  }catch(e){
+    // Some hosted videos block pixel sampling. Keep the warm cinematic fallback glow.
+  }
+}
+video.addEventListener('play',()=>{intro.classList.add('video-playing');stopIntroEffects();clearInterval(sampleTimer);sampleTimer=setInterval(updateEdgeColor,900);});
+video.addEventListener('pause',()=>clearInterval(sampleTimer));
+video.addEventListener('ended',()=>clearInterval(sampleTimer));
+</script>
+</body>
+</html>
