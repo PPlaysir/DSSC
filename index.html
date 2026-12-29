@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Demon Slayer: Sunrise Countdown — Video Player</title>
 <style>
 @property --glow-left{syntax:'<color>';inherits:true;initial-value:#ffb140}
@@ -92,6 +92,22 @@ h1 span{display:block;color:#ffd28b;font-size:.56em;letter-spacing:.2em;margin-t
 .player-shell::before,.player-shell::after{display:none}
 .player-shell:fullscreen{width:100vw;height:100vh;aspect-ratio:auto}
 @media(max-width:650px){.player-shell{width:100vw;height:auto}}
+/* Phones and tablets: no frame, the intro picture and text fill the whole screen. */
+@media (max-width:1024px), (hover:none) and (pointer:coarse){
+.player-shell{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;aspect-ratio:auto}
+.screen{border-radius:0;box-shadow:none}
+#intro{align-items:safe center;overflow-y:auto}
+#intro::before{inset:0}
+.intro-content{margin:auto;width:100%;padding:24px max(20px,env(safe-area-inset-right)) 24px max(20px,env(safe-area-inset-left))}
+}
+@media (pointer:coarse) and (max-height:500px){
+.kicker{margin-bottom:6px}
+h1{font-size:30px;margin-bottom:12px}
+h1 span{margin-top:5px}
+#startBtn{padding:11px 30px}
+#countdown{display:none}
+#fanDisclaimer{margin-top:10px;font-size:9px}
+}
 </style>
 </head>
 <body>
