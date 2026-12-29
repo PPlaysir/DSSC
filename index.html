@@ -273,7 +273,7 @@ function loadVideo(){
   }
   setVideoSource(raw,qualitySelect.value+' video');
   intro.classList.remove('hidden','video-playing');
-  startBtn.disabled=false;startBtn.textContent='▶  Play';
+  startBtn.disabled=false;startBtn.textContent=playLabel();
   countdown.classList.remove('show');
 }
 
@@ -489,11 +489,22 @@ function stopIntroEffects(){
 window.addEventListener('resize',resizeParticles);
 startIntroEffects();
 
+// Phones (upright or sideways): the button says Watch and opens Google Drive, with no countdown.
+function isMobileScreen(){return window.matchMedia('(max-width:650px), (pointer:coarse) and (max-height:500px)').matches;}
+function playLabel(){return isMobileScreen()?'▶\u00a0 Watch':'▶\u00a0 Play';}
+function updatePlayLabel(){if(!introBusy)startBtn.textContent=playLabel();}
+window.addEventListener('resize',updatePlayLabel);
+updatePlayLabel();
+
 startBtn.addEventListener('click',async()=>{
   if(introBusy)return;
   // Play uses the selected quality (HD unless the viewer changed it).
   const source=currentPlaybackUrl();
   if(isPlaceholder(source)){say('Paste your '+chosenQuality+' Google video link in the VIDEO LINKS section of the code.');return;}
+  if(isMobileScreen()){
+    window.open(source.trim(),'_blank','noopener');
+    return;
+  }
   const useDrive=!!drivePreviewUrl(source);
   if(useDrive||!video.getAttribute('src')||video.error)setVideoSource(source,chosenQuality+' video');
 
@@ -520,7 +531,7 @@ startBtn.addEventListener('click',async()=>{
       say('Video did not load. Check Drive sharing: Anyone with the link – Viewer, or use a direct MP4 URL.');
       countdown.classList.remove('show');
       startBtn.disabled=false;
-      startBtn.textContent='▶  Play';
+      startBtn.textContent=playLabel();
       introBusy=false;
       return;
     }
@@ -554,7 +565,7 @@ startBtn.addEventListener('click',async()=>{
       say('Autoplay was blocked or the Drive link is not a playable video stream. Press Play in the video controls.');
       introBusy=false;
       startBtn.disabled=false;
-      startBtn.textContent='▶  Play';
+      startBtn.textContent=playLabel();
       return;
     }
     setTimeout(()=>{introBusy=false;},900);
