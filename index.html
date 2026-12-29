@@ -5,16 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Demon Slayer: Sunrise Countdown — Video Player</title>
 <style>
-:root{--accent:255,177,64;--edge-strength:.48}
+@property --glow-left{syntax:'<color>';inherits:true;initial-value:#ffb140}
+@property --glow-right{syntax:'<color>';inherits:true;initial-value:#c2571f}
+:root{--accent:255,177,64;--edge-strength:.8}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;background:#08090d;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
 body{display:grid;place-items:center}
 .player-shell{position:relative;width:min(96vw,1500px);height:min(90vh,844px);display:grid;place-items:center;isolation:isolate;transition:width .35s,height .35s}
+.player-shell{transition:width .35s,height .35s,--glow-left .4s linear,--glow-right .4s linear}
 .player-shell::before{content:"";position:absolute;inset:-12%;z-index:-2;pointer-events:none;background:
-radial-gradient(ellipse at left center,rgba(var(--accent),.48),transparent 42%),
-radial-gradient(ellipse at right center,rgba(var(--accent),.24),transparent 40%),
-linear-gradient(90deg,rgba(var(--accent),.08),transparent 30%,transparent 70%,rgba(var(--accent),.08));
-filter:blur(34px);opacity:var(--edge-strength);transition:background .35s,opacity .35s}
+radial-gradient(ellipse at left center,var(--glow-left),transparent 62%),
+radial-gradient(ellipse at right center,var(--glow-right),transparent 62%);
+filter:blur(34px);opacity:var(--edge-strength)}
 .player-shell::after{content:"";position:absolute;inset:-2px;z-index:-1;border-radius:13px;border:1px solid rgba(var(--accent),.28);box-shadow:0 0 28px rgba(var(--accent),.18),inset 0 0 24px rgba(var(--accent),.08);pointer-events:none}
 .player-shell:fullscreen{width:100vw;height:100vh;background:#000}
 .player-shell:fullscreen::after{display:none}
@@ -22,6 +24,8 @@ filter:blur(34px);opacity:var(--edge-strength);transition:background .35s,opacit
 .screen{position:relative;width:100%;height:100%;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 20px 80px #000b}
 .player-shell:fullscreen .screen{border-radius:0}
 video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+#driveFrame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+video[hidden],#driveFrame[hidden],.control-group[hidden]{display:none}
 #intro{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;background:#08090d;transition:opacity .8s ease,visibility .8s ease}
 #intro::before{content:"";position:absolute;inset:-5%;z-index:0;background-image:linear-gradient(90deg,rgba(5,7,13,.60),rgba(5,7,13,.18),rgba(5,7,13,.60)),var(--intro-image);background-position:center;background-size:cover;background-repeat:no-repeat;transform:scale(1);animation:slowZoom 10s ease-in-out infinite;will-change:transform}
 #intro::after{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.38) 100%);pointer-events:none}
@@ -73,15 +77,29 @@ h1 span{display:block;color:#ffd28b;font-size:.56em;letter-spacing:.2em;margin-t
 #audioToggle{padding:5px 7px}
 #status{position:absolute;z-index:5;bottom:58px;left:50%;transform:translateX(-50%);padding:7px 12px;background:#080a10b8;border:1px solid #ffffff20;border-radius:7px;font-size:11px;color:#eee;opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
 #status.show{opacity:1}
+#qualityBadge{position:absolute;z-index:3;left:14px;bottom:58px;padding:3px 8px;border:1px solid #ffffff55;border-radius:5px;background:#080a10b8;font-size:11px;font-weight:700;color:#fff;pointer-events:none}
+#qualityBadge[hidden]{display:none}
+#status::before{content:'●';color:#ffc36b;margin-right:8px;font-size:9px}
+#status{box-shadow:0 8px 28px #0009;max-width:calc(100% - 28px);white-space:normal;text-align:center;line-height:1.4}
 @media(max-width:650px){.player-shell{width:100vw;height:56.25vw;max-height:90vh}.screen{border-radius:0}.toolbar{top:8px;left:8px;right:48px!important;gap:5px;justify-content:flex-end}.tool-btn,.control-select{padding:7px 8px}.control-group{padding:5px 6px}#audioSlider{width:65px}#controlsToggle{right:0;width:34px;height:48px}.screen.controls-visible #controlsToggle{right:0}.screen.controls-visible .toolbar{right:42px!important}.player-shell::before{filter:blur(20px)}}
 @media(max-width:420px){.toolbar{left:6px;top:6px;gap:4px}.tool-btn{font-size:11px;padding:7px 6px}.control-group{font-size:10px;gap:4px;padding:4px}.control-select{max-width:88px;font-size:10px}#audioSlider{width:48px}}
 
+/* The same video filling the whole screen behind the player. Ambient glow: change blur(80px) or brightness to taste. */
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;filter:blur(80px) saturate(1.6) brightness(.8);-webkit-mask-image:radial-gradient(ellipse at center,#000 40%,transparent 80%);mask-image:radial-gradient(ellipse at center,#000 40%,transparent 80%)}
+#bg>*{object-fit:cover;position:absolute;left:50%;top:50%;width:max(120vw,213.4vh);height:max(120vh,67.5vw);transform:translate(-50%,-50%);border:0}
+#bg>[hidden]{display:none}
+.player-shell{z-index:1;width:min(84vw,1400px,calc(78vh * 16 / 9));height:auto;aspect-ratio:16/9}
+.player-shell::before,.player-shell::after{display:none}
+.player-shell:fullscreen{width:100vw;height:100vh;aspect-ratio:auto}
+@media(max-width:650px){.player-shell{width:100vw;height:auto}}
 </style>
 </head>
 <body>
+<div id="bg" aria-hidden="true"><canvas id="ambient" width="480" height="270"></canvas><video id="bgVideo" muted loop playsinline preload="auto" hidden></video></div>
 <main class="player-shell" id="playerShell">
   <section class="screen" id="screen">
-    <video id="video" controls playsinline preload="metadata" crossorigin="anonymous"></video>
+    <video id="video" controls playsinline preload="metadata"></video>
+    <iframe id="driveFrame" title="Google Drive video player" allow="autoplay; fullscreen" allowfullscreen hidden></iframe>
     <div id="intro">
       <canvas id="particleCanvas"></canvas>
       <div class="intro-content">
@@ -97,22 +115,25 @@ h1 span{display:block;color:#ffd28b;font-size:.56em;letter-spacing:.2em;margin-t
       <div class="control-group">
         <label for="qualitySelect">Quality</label>
         <select class="control-select" id="qualitySelect" title="Available video qualities">
-          <option value="auto">Auto / source</option>
+          <option value="HD">HD</option>
+          <option value="4K">4K</option>
         </select>
       </div>
       <div class="control-group">
         <button class="tool-btn" id="audioToggle" type="button" aria-label="Mute audio">🔊</button>
         <input id="audioSlider" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume">
       </div>
+      <button class="tool-btn" id="bgToggle" type="button" aria-pressed="true">Background on</button>
       <button class="tool-btn" id="downloadOpen" type="button">⬇ Download</button>
       <button class="tool-btn" id="fullscreen">⛶ Full screen</button>
     </div>
+<div id="qualityBadge" hidden></div>
 <div id="status" role="status"></div>
   </section>
 </main>
     <div id="downloadModal" aria-hidden="true">
       <div class="download-card" role="dialog" aria-modal="true" aria-labelledby="downloadTitle">
-        <div class="download-head"><span>Video download</span><button id="closeDownload" type="button" aria-label="Close">×</button></div>
+        <div class="download-head"><span>Download video</span><button id="closeDownload" type="button" aria-label="Close">×</button></div>
         <img id="downloadThumb" alt="Video thumbnail">
         <div class="download-info">
           <p id="downloadTitle">Demon Slayer: Sunrise Countdown</p>
@@ -173,15 +194,20 @@ screen.addEventListener('pointerdown',event=>{
   }
 });
 toolbar.addEventListener('pointermove',()=>{if(!controlsLocked)showControls();});
-// VIDEO SOURCE: Paste your Google Drive sharing link or direct MP4 URL between the quotes.
-const VIDEO_URL = "https://drive.google.com/file/d/1kkPZlokM2EXRPaL03O-uNEWwRHf0sbjB/view?usp=drive_link";
+// 4K PLAYBACK VIDEO: Paste the 4K Google video link here.
+let VIDEO_4K_URL = "https://drive.google.com/file/d/1kkPZlokM2EXRPaL03O-uNEWwRHf0sbjB/view?usp=drive_link";
+
+// HD PLAYBACK VIDEO: Paste the Google HD video link here.
+let VIDEO_HD_URL = "https://drive.google.com/file/d/1v6KVOkykPuXxUMXor506IvCS7TyT7DoH/view?usp=drive_link";
+
+// DOWNLOAD VIDEO: Paste your ONE download video link here.
+const DOWNLOAD_VIDEO_URL = "https://drive.google.com/file/d/1kkPZlokM2EXRPaL03O-uNEWwRHf0sbjB/view?usp=drive_link";
+
+// Default playback quality: "4K" or "HD".
+const DEFAULT_QUALITY = "HD";
 
 // INTRO BACKGROUND: Paste your Pinterest image URL between the quotes.
 const INTRO_IMAGE_URL = "https://i.pinimg.com/736x/8d/68/20/8d6820226d09c39b7963c9b32b94eddc.jpg";
-// OPTIONAL QUALITY SOURCES: Add alternate direct video URLs here.
-// Example: "1080p": "https://.../video-1080.mp4", "720p": "https://.../video-720.mp4"
-const VIDEO_QUALITIES = {};
-
 const statusBox=document.getElementById('status');
 const qualitySelect=document.getElementById('qualitySelect');
 const audioSlider=document.getElementById('audioSlider');
@@ -192,7 +218,7 @@ const downloadThumb=document.getElementById('downloadThumb');
 const downloadSize=document.getElementById('downloadSize');
 const downloadTitle=document.getElementById('downloadTitle');
 const downloadFileBtn=document.getElementById('downloadFileBtn');
-let statusTimer, sampleTimer, introBusy=false, particleFrame=0, particles=[], particleRunning=false;
+let statusTimer, introBusy=false, particleFrame=0, particles=[], particleRunning=false;
 intro.style.setProperty('--intro-image', 'url("' + INTRO_IMAGE_URL.replace(/["\\\\]/g, '') + '")');
 
 function say(message){
@@ -205,42 +231,154 @@ function normalizeDriveUrl(raw){
   if(match) return 'https://drive.google.com/uc?export=download&id='+match[1];
   return url;
 }
+// Google Drive does not reliably stream into <video>, so Drive links use Drive's own player.
+const driveFrame=document.getElementById('driveFrame');
+function drivePreviewUrl(raw){
+  if(!/drive\.google\.com/.test(raw))return '';
+  const match=raw.match(/\/file\/d\/([^/?]+)/) || raw.match(/[?&]id=([^&]+)/);
+  return match ? 'https://drive.google.com/file/d/'+match[1]+'/preview?autoplay=1' : '';
+}
 function setVideoSource(src,label){
   video.pause();
+  const preview=drivePreviewUrl(src);
+  video.hidden=!!preview;
+  driveFrame.hidden=!preview;
+  // Volume is set inside Drive's player, so hide the page's own volume control.
+  audioSlider.closest('.control-group').hidden=!!preview;
+  if(preview){
+    video.removeAttribute('src');video.load();
+    driveFrame.dataset.url=preview;
+    if(intro.classList.contains('hidden'))driveFrame.src=preview;
+    return;
+  }
+  driveFrame.removeAttribute('src');delete driveFrame.dataset.url;
   video.src=normalizeDriveUrl(src);
   video.load();
   say('Loading '+label+'…');
 }
+// The link the viewer picked. The menu itself shows the real resolution once it is known.
+let chosenQuality = DEFAULT_QUALITY === '4K' ? '4K' : 'HD';
+function currentPlaybackUrl(){
+  return chosenQuality==='HD' ? VIDEO_HD_URL : VIDEO_4K_URL;
+}
+function isPlaceholder(url){
+  return !url || url.startsWith('PASTE_');
+}
 function loadVideo(){
-  const raw=VIDEO_URL.trim();
-  if(!raw || raw==="PASTE_GOOGLE_DRIVE_VIDEO_LINK_HERE"){
-    say('Add your video link in the VIDEO_URL setting inside this HTML file.');
+  qualitySelect.value = chosenQuality;
+  const raw=currentPlaybackUrl().trim();
+  if(isPlaceholder(raw)){
+    say('Paste your '+qualitySelect.value+' Google video link in the VIDEO LINKS section of the code.');
     return;
   }
-  setVideoSource(raw,'video');
+  setVideoSource(raw,qualitySelect.value+' video');
   intro.classList.remove('hidden','video-playing');
   startBtn.disabled=false;startBtn.textContent='▶  Play';
   countdown.classList.remove('show');
 }
-Object.entries(VIDEO_QUALITIES).forEach(([label,src])=>{
-  const option=document.createElement('option');
-  option.value=label;option.textContent=label;
-  qualitySelect.appendChild(option);
-});
+
+// Read the real size of the loaded video and keep the menu and badge in step with it.
+const qualityBadge=document.getElementById('qualityBadge');
+function detectQuality(){
+  const long=Math.max(video.videoWidth,video.videoHeight);
+  const short=Math.min(video.videoWidth,video.videoHeight);
+  if(!short)return '';
+  if(long>=3200||short>=2000)return '4K';
+  if(long>=1200||short>=700)return 'HD';
+  return 'SD';
+}
+function syncQuality(){
+  const actual=detectQuality();
+  if(!actual)return;
+  qualityBadge.textContent=actual;
+  qualityBadge.hidden=false;
+  qualityBadge.title=video.videoWidth+' × '+video.videoHeight;
+  if(actual!=='SD')qualitySelect.value=actual;
+  if(actual!==chosenQuality)say('The '+chosenQuality+' link is playing a '+actual+' video.');
+}
+video.addEventListener('loadedmetadata',syncQuality);
+video.addEventListener('resize',syncQuality);
+video.addEventListener('emptied',()=>{qualityBadge.hidden=true;});
+
+let resumeHandler=null;
 qualitySelect.addEventListener('change',()=>{
-  const selected=qualitySelect.value;
-  const source=selected==='auto'?VIDEO_URL:VIDEO_QUALITIES[selected];
-  if(source && source!=="PASTE_GOOGLE_DRIVE_VIDEO_LINK_HERE"){
-    const wasPlaying=!video.paused;
-    const oldTime=video.currentTime||0;
-    setVideoSource(source,selected==='auto'?'source quality':selected);
-    video.addEventListener('loadedmetadata',()=>{
-      try{video.currentTime=Math.min(oldTime,video.duration||oldTime);}catch(e){}
-      if(wasPlaying)video.play().catch(()=>{});
-    },{once:true});
+  const previous=chosenQuality;
+  chosenQuality=qualitySelect.value;
+  const source=currentPlaybackUrl();
+  if(isPlaceholder(source)){
+    say('Paste the '+chosenQuality+' Google video link in the code first.');
+    chosenQuality=previous;qualitySelect.value=previous;
+    return;
   }
+  if(drivePreviewUrl(source)){
+    if(resumeHandler){video.removeEventListener('loadedmetadata',resumeHandler);resumeHandler=null;}
+    setVideoSource(source,chosenQuality+' video');
+    return;
+  }
+  // If an earlier switch is still loading, keep its position and play state.
+  const pending=resumeHandler;
+  const wasPlaying=pending?pending.wasPlaying:!video.paused;
+  const oldTime=pending?pending.oldTime:(video.currentTime||0);
+  if(pending)video.removeEventListener('loadedmetadata',pending);
+  resumeHandler=()=>{
+    resumeHandler=null;
+    try{video.currentTime=Math.min(oldTime,video.duration||oldTime);}catch(e){}
+    if(wasPlaying)video.play().catch(()=>{});
+  };
+  resumeHandler.wasPlaying=wasPlaying;resumeHandler.oldTime=oldTime;
+  video.addEventListener('loadedmetadata',resumeHandler,{once:true});
+  setVideoSource(source,chosenQuality+' video');
 });
 loadVideo();
+
+// Background copy of the same video. It is a muted <video>, so it can never make sound.
+const bgVideo=document.getElementById('bgVideo');
+const bgToggle=document.getElementById('bgToggle');
+bgVideo.muted=true;
+let backgroundOn=true;
+// BACKGROUND VIDEO: an MP4 in the same folder as this page, or a direct .mp4 link (not a Drive page link).
+const BACKGROUND_VIDEO_URL='background.mp4';
+let ownBackgroundFailed=false;
+function syncBackground(){
+  const preview=driveFrame.getAttribute('src');
+  const id=preview&&preview.match(/\/file\/d\/([^/?]+)/);
+  if(!backgroundOn||!id){
+    bgVideo.hidden=true;bgVideo.pause();bgVideo.removeAttribute('src');bgVideo.load();
+    return;
+  }
+  // Your own file first; Drive's direct address only if that file is missing.
+  bgVideo.src=(!ownBackgroundFailed&&BACKGROUND_VIDEO_URL)||'https://drive.usercontent.google.com/download?export=download&confirm=t&id='+id[1];
+  bgVideo.play().catch(()=>{});
+}
+bgVideo.addEventListener('playing',()=>{bgVideo.hidden=false;});
+bgVideo.addEventListener('error',()=>{
+  bgVideo.hidden=true;
+  const src=bgVideo.getAttribute('src');
+  if(!src)return;
+  if(!ownBackgroundFailed&&src===BACKGROUND_VIDEO_URL){ownBackgroundFailed=true;syncBackground();return;}
+  say('Drive blocked the background video. Add background.mp4 next to this page.');
+});
+new MutationObserver(syncBackground).observe(driveFrame,{attributes:true,attributeFilter:['src']});
+bgToggle.addEventListener('click',()=>{
+  backgroundOn=!backgroundOn;
+  document.getElementById('bg').hidden=!backgroundOn;
+  bgToggle.textContent='Background '+(backgroundOn?'on':'off');
+  bgToggle.setAttribute('aria-pressed',backgroundOn);
+  syncBackground();
+});
+
+// Video files placed in the same folder as this page are used instead of the Drive links,
+// which lets the blurred background move with the video.
+const LOCAL_FILES={HD:'video-hd.mp4','4K':'video-4k.mp4'};
+Object.entries(LOCAL_FILES).forEach(([quality,file])=>{
+  const probe=document.createElement('video');
+  probe.preload='metadata';
+  probe.onloadedmetadata=()=>{
+    if(quality==='HD')VIDEO_HD_URL=file;else VIDEO_4K_URL=file;
+    if(quality===chosenQuality&&!introBusy&&!intro.classList.contains('hidden'))setVideoSource(file,quality+' video');
+  };
+  probe.src=file;
+});
 
 
 // Download details popup.
@@ -265,8 +403,8 @@ document.getElementById('closeDownload').addEventListener('click',closeDownloadP
 downloadModal.addEventListener('click',event=>{if(event.target===downloadModal)closeDownloadPopup();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeDownloadPopup();});
 downloadFileBtn.addEventListener('click',()=>{
-  const source=normalizeDriveUrl(VIDEO_URL);
-  if(!source){say('Video download link is missing.');return;}
+  if(isPlaceholder(DOWNLOAD_VIDEO_URL)){say('Paste the download video link in DOWNLOAD_VIDEO_URL in the code.');return;}
+  const source=normalizeDriveUrl(DOWNLOAD_VIDEO_URL);
   window.open(source,'_blank','noopener');
   say('Opened the video host download page. Follow its download prompt if shown.');
 });
@@ -353,7 +491,11 @@ startIntroEffects();
 
 startBtn.addEventListener('click',async()=>{
   if(introBusy)return;
-  if(!video.src){say('Video link is missing. Check VIDEO_URL in the HTML code.');return;}
+  // Play uses the selected quality (HD unless the viewer changed it).
+  const source=currentPlaybackUrl();
+  if(isPlaceholder(source)){say('Paste your '+chosenQuality+' Google video link in the VIDEO LINKS section of the code.');return;}
+  const useDrive=!!drivePreviewUrl(source);
+  if(useDrive||!video.getAttribute('src')||video.error)setVideoSource(source,chosenQuality+' video');
 
   introBusy=true;
   startBtn.disabled=true;
@@ -361,7 +503,7 @@ startBtn.addEventListener('click',async()=>{
   countdown.classList.add('show');
 
   // Wait until the browser has enough video data before starting the countdown.
-  if(video.readyState<2){
+  if(!useDrive && video.readyState<2){
     countdown.textContent='LOADING VIDEO…';
     try{
       await new Promise((resolve,reject)=>{
@@ -400,6 +542,12 @@ startBtn.addEventListener('click',async()=>{
   setTimeout(async()=>{
     intro.classList.add('hidden','video-playing');
     stopIntroEffects();
+    if(driveFrame.dataset.url){
+      driveFrame.src=driveFrame.dataset.url;
+      drawStill();
+      introBusy=false;
+      return;
+    }
     try{
       await video.play();
     }catch(error){
@@ -425,29 +573,31 @@ document.addEventListener('fullscreenchange',()=>{
 
 // Sample the video's frame edges and tint the surrounding glow to match its dominant edge color.
 // This works when the video host permits canvas sampling; cross-origin restrictions are handled safely.
-function rgbToCss(r,g,b){return `${Math.round(r)},${Math.round(g)},${Math.round(b)}`;}
-function updateEdgeColor(){
-  if(video.paused||video.ended||video.readyState<2)return;
-  try{
-    const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});
-    c.width=64;c.height=36;ctx.drawImage(video,0,0,64,36);
-    const data=ctx.getImageData(0,0,64,36).data;
-    let r=0,g=0,b=0,n=0;
-    // Average pixels along the outer 3-pixel border.
-    for(let y=0;y<36;y++)for(let x=0;x<64;x++){
-      if(x<3||x>60||y<3||y>32){const i=(y*64+x)*4;r+=data[i];g+=data[i+1];b+=data[i+2];n++;}
-    }
-    r/=n;g/=n;b/=n;
-    const max=Math.max(r,g,b),min=Math.min(r,g,b);
-    if(max-min<15){r=255;g=177;b=64;}
-    shell.style.setProperty('--accent',rgbToCss(r,g,b));
-  }catch(e){
-    // Some hosted videos block pixel sampling. Keep the warm cinematic fallback glow.
-  }
+const ambient=document.getElementById('ambient');
+const ambientCtx=ambient.getContext('2d');
+// During playback each frame is blended in gently, so the light changes without flickering.
+function drawAmbient(blend){
+  if(video.hidden||video.readyState<2)return;
+  ambientCtx.globalAlpha=typeof blend==='number'?blend:1;
+  ambientCtx.drawImage(video,0,0,ambient.width,ambient.height);
 }
-video.addEventListener('play',()=>{intro.classList.add('video-playing');stopIntroEffects();clearInterval(sampleTimer);sampleTimer=setInterval(updateEdgeColor,900);});
-video.addEventListener('pause',()=>clearInterval(sampleTimer));
-video.addEventListener('ended',()=>clearInterval(sampleTimer));
+let ambientFrame=0;
+function runAmbient(){
+  drawAmbient(.12);
+  if(!video.paused&&!video.ended)ambientFrame=requestAnimationFrame(runAmbient);
+}
+// Before playback, and behind Drive's player (which hides its frames), blur the intro picture.
+const stillImage=new Image();
+function drawStill(){
+  ambientCtx.globalAlpha=1;
+  if(stillImage.complete&&stillImage.naturalWidth)ambientCtx.drawImage(stillImage,0,0,ambient.width,ambient.height);
+}
+stillImage.onload=()=>{if(video.hidden||video.readyState<2)drawStill();};
+stillImage.src=INTRO_IMAGE_URL;
+video.addEventListener('loadeddata',drawAmbient);
+video.addEventListener('seeked',drawAmbient);
+video.addEventListener('play',()=>{intro.classList.add('video-playing');stopIntroEffects();cancelAnimationFrame(ambientFrame);runAmbient();});
+video.addEventListener('pause',()=>cancelAnimationFrame(ambientFrame));
 </script>
 </body>
 </html>
